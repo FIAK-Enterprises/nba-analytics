@@ -612,6 +612,17 @@
     font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
     color: var(--gold); margin-top: 6px; border-top: 1px solid var(--border); padding-top: 5px;
   }
+  .tooltip.touch-open { pointer-events: auto; }
+  .tt-actions {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 8px; border-top: 1px solid var(--border); padding-top: 7px;
+  }
+  .tt-btn {
+    background: var(--surface-2); color: var(--gold-bright); border: 1px solid var(--gold);
+    border-radius: 2px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; cursor: pointer;
+  }
+  .tt-btn.dim { color: var(--muted); border-color: var(--border-strong); }
 </style>
 </head>
 <body>
@@ -667,11 +678,11 @@
         <button data-v="raw">Unadjusted (Raw)</button>
       </div>
     </div>
-    <div class="ctrl-group" style="margin-left:auto;">
-      <span class="ctrl-lbl">Sample Window</span>
+    <div class="ctrl-group" id="chiEasterEgg" style="margin-left:auto;">
+      <span class="ctrl-lbl" title="Bulls fan split">CHI Split</span>
       <div class="seg gold-seg" id="winSeg">
         <button data-v="full_season" class="active">Full Season</button>
-        <button data-v="since_nov8">Since Nov 8 (CHI Split)</button>
+        <button data-v="since_nov8">Since Nov 8</button>
       </div>
     </div>
   </div>
@@ -688,7 +699,7 @@
     </div>
     <div id="scatterWrap"></div>
     <div class="chart-foot">
-      <span id="chartHint">Click any node or table row to pin/unpin. Dashed leader lines anchor offset headshots to exact coordinates.</span>
+      <span id="chartHint">Click any player dot to focus or pin. Dashed leader lines anchor offset headshots to exact coordinates.</span>
       <span id="poolMeta"></span>
     </div>
   </div>
@@ -740,16 +751,10 @@
         <div class="panel-title">Multi-Player Spatial Comparison</div>
         <div class="panel-sub" id="h2hSub">Up to 5 players · Synced to active player and 4 closest comparables until edited</div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button class="btn gold" id="syncCompsBtn">Sync to Top</button>
-        <button class="opt-toggle" id="presetsToggleBtn">Presets ▾</button>
+      <div class="seg gold-seg" id="h2hModeSeg">
+        <button data-v="comps" class="active" id="h2hModeCompsBtn">Closest Comps</button>
+        <button data-v="pinned" id="h2hModePinnedBtn">Pinned (0)</button>
       </div>
-    </div>
-    <div class="presets-drawer" id="presetsDrawer">
-      <span class="ctrl-lbl">Quick Presets:</span>
-      <button class="btn" data-preset="noa_buz">Essengue vs. Buzelis</button>
-      <button class="btn" data-preset="chi_front">Bulls Frontcourt</button>
-      <button class="btn" data-preset="all_def">All-Defense Benchmarks</button>
     </div>
     <div class="h2h-controls">
       <div class="chip-list" id="h2hChips"></div>
@@ -764,67 +769,26 @@
     </div>
   </div>
 
-  <!-- DEDICATED METHODOLOGY & EMPIRICAL VALIDATION SECTION -->
+  <!-- CLEAN HOW IT WORKS SUMMARY -->
   <section class="panel" style="margin-bottom:0;">
     <div class="panel-head">
       <div>
-        <div class="panel-title">Methodology &amp; Empirical Validation</div>
-        <div class="panel-sub">Pipeline specification, variance decomposition, and cross-season stability audit</div>
+        <div class="panel-title">How It Works</div>
+        <div class="panel-sub">NBA.com Second Spectrum tracking, normalized per 100 possessions and stabilized for shooting noise</div>
       </div>
     </div>
-    <div class="meth-grid">
-      <div>
-        <div class="meth-block">
-          <h3>1. Data Alignment &amp; Possession Normalization</h3>
-          <p>All metrics are sourced exclusively from NBA.com/Stats Second Spectrum Tracking (<code>leaguedashptdefend</code>, 6 native shooter-adjusted zones) and Player Advanced Stats (<code>leaguedashplayerstats</code>), strictly date-aligned through <strong>December 26, 2026</strong> to eliminate tracking ingestion lag. Qualified pools require <code>≥500</code> on-court possessions (<code>N=326</code> Full Season; <code>≥350</code> poss / <code>N=324</code> for the Nov 8 split).</p>
-          <div class="eq-box">DFGA / 100 Poss = (DFGA / Tracked_GP) ÷ (On_Court_POSS / Adv_GP) × 100</div>
-          <p>Normalizing per tracked game prevents untracked games from deflating per-possession workload.</p>
-        </div>
-        <div class="meth-block">
-          <h3>2. Empirical Bayes Regularization &amp; Composite Impact</h3>
-          <p>Observed FG% differentials mix true defensive skill variance (<code>τ²</code>) with binomial shot-outcome noise (<code>p₀(1−p₀)/n</code>). Marginal Maximum Likelihood Estimation (MLE) on the full 2025–26 82-game season (<code>N=388</code>, ≥1,000 poss) yields exact stabilization priors <code>k = p₀(1−p₀)/τ²</code>:</p>
-          <div class="eq-box">EB DIFF% = Raw DIFF% × [ DFGA / (DFGA + k) ]<br/>cPTS Saved / 100 = −(DIFF% / 100) × (DFGA / 100 Poss) × ShotValue</div>
-          <p><strong>Overall Coherence:</strong> <code>Overall cPTS/100</code> is computed strictly as <code>EB 2P cPTS + EB 3P cPTS</code>, and <code>Overall EB DIFF%</code> as the DFGA-weighted blend of <code>EB 2P</code> and <code>EB 3P</code>—preventing noisy 3-point shooting variance from contaminating stable 2-point defensive signal.</p>
-        </div>
-        <div class="meth-block" style="margin-bottom:0;">
-          <h3>3. Scope &amp; Limitations</h3>
-          <ul>
-            <li>Measures <strong>contested shot impact only</strong>; excludes off-ball shot deterrence, deflections/steals, screen navigation, and foul rate.</li>
-            <li>Opponent quality adjustment relies on Second Spectrum's shooter-specific <code>NORMAL_FG_PCT</code> baseline within each native spatial zone.</li>
-          </ul>
-        </div>
+    <div class="meth-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 26px;">
+      <div class="meth-block" style="margin-bottom:0;">
+        <h3>What It Measures</h3>
+        <p>Evaluates closest-defender shot contests across six court zones by comparing opponent FG% to each shooter&rsquo;s normal baseline (<code>DIFF%</code>), with contest volume normalized per 100 on-court defensive possessions.</p>
       </div>
-
-      <div>
-        <div class="meth-block">
-          <h3>2025–26 Calibration &amp; Cross-Season Stability Audit</h3>
-          <p style="margin-bottom:9px;">Comparing 2025–26 full-season MLE priors against 2026–27 YTD MLE and out-of-sample (OOS) cross-season prediction error (<code>N=276</code> returning players) confirms that defensive FG% control decays sharply with shot distance:</p>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Native Zone</th>
-                  <th class="num">25–26 τ̂</th>
-                  <th class="num">Locked k</th>
-                  <th class="num">YoY r</th>
-                  <th class="num">OOS k</th>
-                  <th>Signal Tier</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td><strong>Rim (&lt; 6 ft)</strong></td><td class="num">6.88%</td><td class="num"><strong>50</strong></td><td class="num">+0.68</td><td class="num">55</td><td><span class="sig-chip high">High</span></td></tr>
-                <tr><td><strong>Paint (&lt; 10 ft)</strong></td><td class="num">5.55%</td><td class="num"><strong>80</strong></td><td class="num">+0.65</td><td class="num">90</td><td><span class="sig-chip high">High</span></td></tr>
-                <tr><td><strong>All 2-Pointers</strong></td><td class="num">4.32%</td><td class="num"><strong>130</strong></td><td class="num">+0.61</td><td class="num">125</td><td><span class="sig-chip high">High</span></td></tr>
-                <tr><td><strong>Overall (2P+3P)</strong></td><td class="num">2.66%</td><td class="num"><strong>Blend</strong></td><td class="num">+0.46</td><td class="num">390</td><td><span class="sig-chip high">High (2P-Led)</span></td></tr>
-                <tr><td><strong>3-Pointers</strong></td><td class="num">0.00%</td><td class="num"><strong>3,000</strong></td><td class="num">+0.08</td><td class="num">2,900</td><td><span class="sig-chip low">Low (Vol Only)</span></td></tr>
-                <tr><td><strong>Perimeter (&gt; 15 ft)</strong></td><td class="num">0.88%</td><td class="num"><strong>3,000</strong></td><td class="num">+0.04</td><td class="num">∞</td><td><span class="sig-chip low">Low (Vol Only)</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p style="margin-top:10px;font-size:11.6px;color:var(--muted);">
-            <strong>Key Finding:</strong> Rim, Paint, and 2-Pointer contest differentials exhibit strong year-over-year stability (<code>r = 0.61–0.68</code>). Conversely, 3-point and &gt;15 ft FG% differentials carry &lt;1% year-over-year R²—heavy regularization (<code>k = 3,000</code>) preserves defensive workload visibility while preventing small-sample shooting luck from distorting rankings.
-          </p>
-        </div>
+      <div class="meth-block" style="margin-bottom:0;">
+        <h3>Why It&rsquo;s Adjusted</h3>
+        <p>Raw defensive FG% is heavily distorted by small-sample luck&mdash;especially on threes. Empirical Bayes shrinkage (calibrated on the full 2025&ndash;26 season) pulls noisy samples toward league average so repeatable rim and 2-point defense drives the signal.</p>
+      </div>
+      <div class="meth-block" style="margin-bottom:0;">
+        <h3>Reading cPTS/100</h3>
+        <p><strong>Contested Points Saved per 100 possessions</strong> combines stabilized <code>DIFF%</code>, contest workload, and shot value (2P vs. 3P) onto one scale (positive = points prevented). Scope: contested shots only&mdash;excludes off-ball deterrence, steals, and fouls.</p>
       </div>
     </div>
   </section>
@@ -857,7 +821,8 @@ let state = {
   tableTab: "comps",
   pinned: new Set(),
   h2hIds: [],
-  h2hAutoSync: true,  // Stays synced ONLY until user modifies H2H; never re-enabled by top controls
+  h2hAutoSync: true,
+  h2hMode: "comps",  // Stays synced ONLY until user modifies H2H; never re-enabled by top controls
 };
 
 function posMatches(posStr, filter) {
@@ -1011,7 +976,33 @@ function computeAllTeamsForZone(zKey) {
   return LEAGUE[state.win].teams.map(tm => computeTeamAggForZone(allP, tm, zKey)).filter(Boolean);
 }
 
+function hideTooltip() {
+  const t = document.getElementById("tooltip");
+  if (t) {
+    t.style.display = "none";
+    t.classList.remove("touch-open");
+  }
+}
+window.addEventListener("scroll", hideTooltip, { passive: true });
+window.addEventListener("resize", hideTooltip, { passive: true });
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".pt-node") && !e.target.closest("#tooltip")) hideTooltip();
+}, { passive: true });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") hideTooltip();
+});
+
 function renderAll() {
+  hideTooltip();
+  const chiEgg = document.getElementById("chiEasterEgg");
+  if (chiEgg) {
+    const isChi = state.team === "CHI";
+    chiEgg.style.display = isChi ? "inline-flex" : "none";
+    if (!isChi && state.win !== "full_season") {
+      state.win = "full_season";
+      document.querySelectorAll("#winSeg button").forEach(b => b.classList.toggle("active", b.dataset.v === "full_season"));
+    }
+  }
   populateTeams();
   refreshPlayerDropdown();
   const pool = getFilteredPool();
@@ -1055,7 +1046,11 @@ function renderAll() {
     const top4Team = teamPlayers.slice(0, 4);
 
     if (state.h2hAutoSync) {
-      state.h2hIds = teamPlayers.slice(0, 5).map(p => p.id);
+      if (state.h2hMode === "pinned") {
+        state.h2hIds = [...state.pinned].filter(id => LEAGUE[state.win].players.some(p => p.id === id)).slice(0, 5);
+      } else {
+        state.h2hIds = teamPlayers.slice(0, 5).map(p => p.id);
+      }
     }
 
     // Team ranks across all 30 NBA teams
@@ -1109,6 +1104,7 @@ function renderAll() {
 
     document.querySelectorAll(".comp-card[data-focus-id]").forEach(el => {
       el.addEventListener("click", () => {
+      hideTooltip();
         state.playerId = Number(el.dataset.focusId);
         state.rosterView = false;
         renderAll();
@@ -1125,7 +1121,16 @@ function renderAll() {
     const top4Comps = comps.slice(0, 4);
 
     if (state.h2hAutoSync) {
-      state.h2hIds = [target.id, ...top4Comps.map(c => c.player.id)];
+      if (state.h2hMode === "pinned") {
+        const pinIds = [...state.pinned].filter(id => LEAGUE[state.win].players.some(p => p.id === id));
+        if (pinIds.length === 1 && pinIds[0] !== target.id) {
+          state.h2hIds = [target.id, pinIds[0]];
+        } else {
+          state.h2hIds = pinIds.slice(0, 5);
+        }
+      } else {
+        state.h2hIds = [target.id, ...top4Comps.map(c => c.player.id)];
+      }
     }
 
     const cptsStat = computeRankAndPct(pool, target.id, p => getCptsVal(p.z[state.zone], state.metric));
@@ -1309,7 +1314,7 @@ function renderScatter(pool, target, top4Comps, leaders) {
     }
   } else {
     document.getElementById("scatterTitle").textContent = `${target.name} (${target.tm}) vs. ${posLabel} — ${zMeta.label}`;
-    document.getElementById("chartHint").textContent = `Click any node or table row to pin/unpin. Dashed leader lines anchor offset headshots to exact coordinates.`;
+    document.getElementById("chartHint").textContent = `Click any player dot to focus or pin. Dashed leader lines anchor offset headshots to exact coordinates.`;
     document.getElementById("scatterLegend").innerHTML = `
       <span><i class="l-dot" style="background:#ce1141"></i>Selected</span>
       <span><i class="l-dot" style="background:#cfae70"></i>#1 Match</span>
@@ -1491,52 +1496,105 @@ function renderScatter(pool, target, top4Comps, leaders) {
     svg += `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r}" fill="#17171a" stroke="${col}" stroke-width="${isSel ? 3 : (isTop ? 2.5 : 1.8)}" />`;
     svg += `<image href="${getHeadshotUrl(n.player.id)}" x="${(n.x - n.r + 2).toFixed(1)}" y="${(n.y - n.r + 2).toFixed(1)}" width="${((n.r - 2) * 2).toFixed(1)}" height="${((n.r - 2) * 2).toFixed(1)}" preserveAspectRatio="xMidYMin slice" clip-path="url(#clip_${origIdx})" />`;
     const lblText = isTop ? `#1 ${shortName(n.player.name)}` : shortName(n.player.name);
-    svg += `<text x="${n.x.toFixed(1)}" y="${(n.y - n.r - 6).toFixed(1)}" text-anchor="middle" fill="${isSel ? '#ffffff' : (isTop ? '#e0c286' : '#e5e4df')}" font-family="'IBM Plex Sans',sans-serif" font-size="${isSel ? 11.5 : (isTop ? 10.8 : 10.2)}" font-weight="${(isSel || isTop) ? 700 : 600}" stroke="#0a0a0b" stroke-width="3.2" paint-order="stroke">${lblText}</text>`;
+    svg += `<text x="${n.x.toFixed(1)}" y="${(n.y - n.r - 6).toFixed(1)}" text-anchor="middle" fill="${isSel ? '#ffffff' : (isTop ? '#e0c286' : '#e5e4df')}" font-family="'Inter',sans-serif" font-size="${isSel ? 11.5 : (isTop ? 10.8 : 10.2)}" font-weight="${(isSel || isTop) ? 700 : 600}" stroke="#0a0a0b" stroke-width="3.2" paint-order="stroke">${lblText}</text>`;
     svg += `</g>`;
   });
 
-  svg += `<text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#9a9891" font-family="'IBM Plex Sans',sans-serif" font-size="11.2" font-weight="600">Defensive Workload (Contested FGA per 100 Possessions)</text>`;
-  svg += `<text transform="rotate(-90)" x="${-(pad.t + ph / 2).toFixed(1)}" y="16" text-anchor="middle" fill="#9a9891" font-family="'IBM Plex Sans',sans-serif" font-size="11.2" font-weight="600">${state.metric === "eb" ? "Regularized EB DIFF%" : "Unadjusted DIFF%"} (Inverted: Higher = Better)</text>`;
+  svg += `<text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#9a9891" font-family="'Inter',sans-serif" font-size="11.2" font-weight="600">Defensive Workload (Contested FGA per 100 Possessions)</text>`;
+  svg += `<text transform="rotate(-90)" x="${-(pad.t + ph / 2).toFixed(1)}" y="16" text-anchor="middle" fill="#9a9891" font-family="'Inter',sans-serif" font-size="11.2" font-weight="600">${state.metric === "eb" ? "Regularized EB DIFF%" : "Unadjusted DIFF%"} (Inverted: Higher = Better)</text>`;
   svg += `</svg>`;
 
   document.getElementById("scatterWrap").innerHTML = svg;
 
   const tt = document.getElementById("tooltip");
+  function renderTooltipHtml(p, pz, interactive) {
+    const cv = getCptsVal(pz, state.metric);
+    const isFocused = (!state.rosterView && p.id === state.playerId);
+    const isPinned = state.pinned.has(p.id);
+    const focusLabel = isFocused ? `Back to ${p.tm} Roster` : "Focus";
+    const pinLabel = isPinned ? "Unpin" : "Pin";
+    const footerHtml = interactive
+      ? `<div class="tt-actions">
+           <button type="button" class="tt-btn" id="ttFocusBtn">${focusLabel}</button>
+           <button type="button" class="tt-btn dim" id="ttPinBtn">${pinLabel}</button>
+           <button type="button" class="tt-btn dim" id="ttCloseBtn" aria-label="Close">&times;</button>
+         </div>`
+      : `<div class="tt-hint">Click to ${isFocused ? `unfocus or ${pinLabel.toLowerCase()}` : `focus or ${pinLabel.toLowerCase()}`}</div>`;
+    return `
+      <div class="tt-name">${p.name} <span style="color:#9a9891;font-weight:500">(${p.tm} · ${p.pos})</span></div>
+      <div class="tt-row"><span class="tt-lbl">cPTS Saved / 100</span><span class="tt-val" style="color:${cv>=0?'#48bb78':'#e05263'}">${cv>=0?'+':''}${cv.toFixed(2)}</span></div>
+      <div class="tt-row"><span class="tt-lbl">EB DIFF% / Raw</span><span class="tt-val">${pz.ed>=0?'+':''}${pz.ed.toFixed(1)}% / ${pz.rd>=0?'+':''}${pz.rd.toFixed(1)}%</span></div>
+      <div class="tt-row"><span class="tt-lbl">Workload / 100p</span><span class="tt-val">${pz.v.toFixed(1)} (N=${pz.n})</span></div>
+      <div class="tt-row"><span class="tt-lbl">DFG% vs. Exp</span><span class="tt-val">${pz.dfg.toFixed(1)}% vs ${pz.nfg.toFixed(1)}%</span></div>
+      ${footerHtml}
+    `;
+  }
+
+  function openInteractiveCard(p, pz, clientX, clientY) {
+    tt.classList.add("touch-open");
+    tt.style.display = "block";
+    tt.style.left = Math.max(12, Math.min(window.innerWidth - 275, clientX - 125)) + "px";
+    tt.style.top = Math.max(12, Math.min(window.innerHeight - 210, clientY + 14)) + "px";
+    tt.innerHTML = renderTooltipHtml(p, pz, true);
+
+    const focusBtn = document.getElementById("ttFocusBtn");
+    const pinBtn = document.getElementById("ttPinBtn");
+    const closeBtn = document.getElementById("ttCloseBtn");
+
+    if (focusBtn) {
+      focusBtn.addEventListener("click", () => {
+        const isFocused = (!state.rosterView && p.id === state.playerId);
+        hideTooltip();
+        if (isFocused) {
+          state.team = p.tm;
+          state.rosterView = true;
+        } else {
+          state.team = p.tm;
+          state.playerId = p.id;
+          state.rosterView = false;
+          if (!posMatches(p.pos, state.pos)) {
+            state.pos = "ALL";
+            document.querySelectorAll("#posSeg button").forEach(b => b.classList.toggle("active", b.dataset.v === "ALL"));
+          }
+        }
+        renderAll();
+      });
+    }
+    if (pinBtn) {
+      pinBtn.addEventListener("click", () => {
+        hideTooltip();
+        if (state.pinned.has(p.id)) state.pinned.delete(p.id);
+        else state.pinned.add(p.id);
+        renderAll();
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", hideTooltip);
+    }
+  }
+
   document.querySelectorAll("#scatterWrap .pt-node").forEach(el => {
     const pid = Number(el.dataset.pid);
-    const role = el.dataset.role || "";
     const p = pool.find(x => x.id === pid);
     if (!p) return;
     const pz = p.z[state.zone];
-    el.addEventListener("mousemove", e => {
-      const cv = getCptsVal(pz, state.metric);
+
+    el.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch" || tt.classList.contains("touch-open")) return;
       tt.style.display = "block";
-      tt.style.left = Math.min(window.innerWidth - 255, e.clientX + 14) + "px";
-      tt.style.top = Math.min(window.innerHeight - 175, e.clientY + 14) + "px";
-      const hintTxt = (state.rosterView && role === "team_member")
-        ? `Click to focus on ${p.name}`
-        : `Click to ${state.pinned.has(pid) ? "unpin" : "pin"}`;
-      tt.innerHTML = `
-        <div class="tt-name">${p.name} <span style="color:#9a9891;font-weight:500">(${p.tm} · ${p.pos})</span></div>
-        <div class="tt-row"><span class="tt-lbl">cPTS Saved / 100</span><span class="tt-val" style="color:${cv>=0?'#48bb78':'#e05263'}">${cv>=0?'+':''}${cv.toFixed(2)}</span></div>
-        <div class="tt-row"><span class="tt-lbl">EB DIFF% / Raw</span><span class="tt-val">${pz.ed>=0?'+':''}${pz.ed.toFixed(1)}% / ${pz.rd>=0?'+':''}${pz.rd.toFixed(1)}%</span></div>
-        <div class="tt-row"><span class="tt-lbl">Workload / 100p</span><span class="tt-val">${pz.v.toFixed(1)} (N=${pz.n})</span></div>
-        <div class="tt-row"><span class="tt-lbl">DFG% vs. Exp</span><span class="tt-val">${pz.dfg.toFixed(1)}% vs ${pz.nfg.toFixed(1)}%</span></div>
-        <div class="tt-hint">${hintTxt}</div>
-      `;
+      tt.style.left = Math.max(10, Math.min(window.innerWidth - 260, e.clientX + 14)) + "px";
+      tt.style.top = Math.max(10, Math.min(window.innerHeight - 185, e.clientY + 14)) + "px";
+      tt.innerHTML = renderTooltipHtml(p, pz, false);
     });
-    el.addEventListener("mouseleave", () => { tt.style.display = "none"; });
-    el.addEventListener("click", () => {
-      if (state.rosterView && p.tm === state.team) {
-        state.playerId = p.id;
-        state.rosterView = false;
-        renderAll();
-        return;
-      }
-      if (pid === state.playerId) return;
-      if (state.pinned.has(pid)) state.pinned.delete(pid);
-      else state.pinned.add(pid);
-      renderAll();
+
+    el.addEventListener("pointerleave", e => {
+      if (e.pointerType !== "touch" && !tt.classList.contains("touch-open")) hideTooltip();
+    });
+
+    el.addEventListener("click", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openInteractiveCard(p, pz, e.clientX, e.clientY);
     });
   });
 }
@@ -1622,15 +1680,30 @@ function renderBenchmarksTable(target, comps, leaders) {
 
 function renderH2H() {
   const allP = LEAGUE[state.win].players;
-  const players = state.h2hIds.map(id => allP.find(p => p.id === id)).filter(Boolean);
-  if (!players.length) return;
+  const pinBtnEl = document.getElementById("h2hModePinnedBtn");
+  if (pinBtnEl) pinBtnEl.textContent = `Pinned (${state.pinned.size})`;
+  document.querySelectorAll("#h2hModeSeg button").forEach(b => {
+    b.classList.toggle("active", state.h2hAutoSync && b.dataset.v === state.h2hMode);
+  });
 
+  const players = state.h2hIds.map(id => allP.find(p => p.id === id)).filter(Boolean);
   const isTm = state.rosterView && state.team !== "ALL";
+
+  if (!players.length) {
+    document.getElementById("h2hSub").textContent = "No players pinned yet · Click any player dot above and tap Pin to compare them here";
+    document.getElementById("h2hChips").innerHTML = "";
+    document.getElementById("h2hChartWrap").innerHTML = `<div style="padding:36px 16px;text-align:center;color:var(--muted);font-family:var(--font-mono);font-size:12px;border:1px dashed var(--border-strong);border-radius:2px;">Pin players on the scatter chart above to compare them here, or switch back to Closest Comps.</div>`;
+    document.getElementById("h2hTableWrap").innerHTML = "";
+    return;
+  }
+
   document.getElementById("h2hSub").textContent = state.h2hAutoSync
-    ? (isTm
-        ? `Up to 5 players · Synced to ${state.team} top 5 defenders until edited`
-        : "Up to 5 players · Synced to active player and 4 closest comparables until edited")
-    : "Independent custom comparison (decoupled from top controls) · Click 'Sync to Top' to re-link";
+    ? (state.h2hMode === "pinned"
+        ? "Up to 5 players · Comparing your pinned players from the scatter chart"
+        : (isTm
+            ? `Up to 5 players · Synced to ${state.team} top 5 defenders until edited`
+            : "Up to 5 players · Synced to active player and 4 closest comparables until edited"))
+    : "Custom comparison (decoupled) · Click 'Closest Comps' or 'Pinned' to re-sync";
 
   document.getElementById("h2hChips").innerHTML = players.map((p, i) => `
     <span class="p-chip" style="border-left-color:${H2H_COLORS[i % 5]}">
@@ -1686,7 +1759,7 @@ function renderH2H() {
       const bh = Math.max(1.5, Math.abs(y0 - yv));
       svg += `<rect x="${(startX + pi * barW).toFixed(1)}" y="${topY.toFixed(1)}" width="${(barW - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${H2H_COLORS[pi % 5]}" />`;
     });
-    svg += `<text x="${gx.toFixed(1)}" y="${H - 16}" text-anchor="middle" fill="#9a9891" font-family="'IBM Plex Sans',sans-serif" font-size="10.2" font-weight="600">${z.short}</text>`;
+    svg += `<text x="${gx.toFixed(1)}" y="${H - 16}" text-anchor="middle" fill="#9a9891" font-family="'Inter',sans-serif" font-size="10.2" font-weight="600">${z.short}</text>`;
   });
   svg += `</svg>`;
   document.getElementById("h2hChartWrap").innerHTML = svg;
@@ -1704,8 +1777,10 @@ function renderH2H() {
       const pz = p.z[z.key];
       if (!pz) { tbl += `<td class="num">—</td>`; return; }
       const cv = getCptsVal(pz, state.metric);
-      const cls = cv === best ? "best-cell" : "";
-      tbl += `<td class="num ${cls}">${cv >= 0 ? "+" : ""}${cv.toFixed(2)} <span style="color:#686660;font-weight:400">(${pz.v.toFixed(1)})</span></td>`;
+      const valColor = cv >= 0.05 ? "#48bb78" : (cv <= -0.05 ? "#e05263" : "#9b988f");
+      const fw = (cv === best && players.length > 1) ? "700" : "500";
+      const leadStyle = (cv === best && players.length > 1) ? "text-decoration:underline;text-underline-offset:3px;" : "";
+      tbl += `<td class="num" style="color:${valColor};font-weight:${fw};${leadStyle}">${cv >= 0 ? "+" : ""}${cv.toFixed(2)} <span style="color:#686660;font-weight:400;text-decoration:none">(${pz.v.toFixed(1)})</span></td>`;
     });
     tbl += `</tr>`;
   });
@@ -1737,11 +1812,7 @@ document.getElementById("optToggleBtn").addEventListener("click", () => {
   btn.classList.toggle("open", dr.classList.toggle("open"));
 });
 
-document.getElementById("presetsToggleBtn").addEventListener("click", () => {
-  const dr = document.getElementById("presetsDrawer");
-  const btn = document.getElementById("presetsToggleBtn");
-  btn.classList.toggle("open", dr.classList.toggle("open"));
-});
+
 
 document.getElementById("clearPinsBtn").addEventListener("click", () => {
   state.pinned.clear();
@@ -1775,9 +1846,12 @@ bindSeg("metricSeg", "metric");
 bindSeg("winSeg", "win");
 bindSeg("tabSeg", "tableTab");
 
-document.getElementById("syncCompsBtn").addEventListener("click", () => {
-  state.h2hAutoSync = true;
-  renderAll();
+document.querySelectorAll("#h2hModeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.h2hMode = btn.dataset.v;
+    state.h2hAutoSync = true;
+    renderAll();
+  });
 });
 
 document.getElementById("h2hAddBtn").addEventListener("click", () => {
@@ -1787,24 +1861,6 @@ document.getElementById("h2hAddBtn").addEventListener("click", () => {
     state.h2hIds.push(pid);
     renderH2H();
   }
-});
-
-document.querySelectorAll("[data-preset]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const allP = LEAGUE[state.win].players;
-    const findId = name => (allP.find(p => p.name === name) || {}).id;
-    const map = {
-      noa_buz: ["Noa Essengue", "Matas Buzelis"],
-      chi_front: ["Noa Essengue", "Nic Claxton", "Jalen Smith"],
-      all_def: ["Noa Essengue", "Victor Wembanyama", "Nic Claxton", "Alex Caruso", "Draymond Green"],
-    };
-    const ids = (map[btn.dataset.preset] || []).map(findId).filter(Boolean);
-    if (ids.length >= 2) {
-      state.h2hAutoSync = false;
-      state.h2hIds = ids;
-      renderH2H();
-    }
-  });
 });
 
 renderAll();
