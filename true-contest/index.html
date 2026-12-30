@@ -122,6 +122,13 @@
     letter-spacing: -0.01em;
     color: var(--gold);
   }
+  .hdr-blurb {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 640px;
+    margin: 8px 0 6px 0;
+  }
   .sub {
     font-size: 12.2px;
     color: var(--muted);
@@ -636,13 +643,13 @@
 
   <header>
     <div>
-      <div class="kicker">Module 01 // Second Spectrum Defense Tracking</div>
+      <div class="kicker">Module 01</div>
       <h1>True <span class="accent-word">Contest.</span></h1>
-      <div class="sub" id="headerSub">2026–27 Regular Season through Dec 26, 2026 &nbsp;·&nbsp; Possession-Normalized &nbsp;·&nbsp; 2025–26 Empirical Bayes Shrinkage</div>
+      <p class="hdr-blurb">Measures how many points per 100 possessions an NBA defender saves by contesting shots—separating repeatable shot deterrence from small-sample noise across six court zones.</p>
+      <div class="sub" id="headerSub">2026–27 Regular Season through Dec 26, 2026</div>
     </div>
     <div class="hdr-actions">
       <button class="btn" id="clearPinsBtn">Clear Pins (0)</button>
-      <button class="btn gold" id="exportBtn">Export SVG</button>
     </div>
   </header>
 
@@ -1013,8 +1020,7 @@ function renderAll() {
   const zMeta = ZONES.find(z => z.key === state.zone);
   const leaders = [...pool].filter(p => !p.low).sort((a, b) => getCptsVal(b.z[state.zone], state.metric) - getCptsVal(a.z[state.zone], state.metric));
 
-  document.getElementById("headerSub").textContent =
-    `${LEAGUE[state.win].label}  ·  Possession-Normalized  ·  2025–26 Empirical Bayes Regularization`;
+  document.getElementById("headerSub").textContent = LEAGUE[state.win].label;
   document.getElementById("optSummary").textContent =
     `${state.metric === "eb" ? "Regularized (EB)" : "Unadjusted (Raw)"}${state.win === "since_nov8" ? " · Nov 8 Split" : ""}`;
 
@@ -1817,18 +1823,6 @@ document.getElementById("optToggleBtn").addEventListener("click", () => {
 document.getElementById("clearPinsBtn").addEventListener("click", () => {
   state.pinned.clear();
   renderAll();
-});
-
-document.getElementById("exportBtn").addEventListener("click", () => {
-  const svgEl = document.getElementById("scatterSvg");
-  if (!svgEl) return;
-  const blob = new Blob([svgEl.outerHTML], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `nba_defense_${state.zone.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.svg`;
-  a.click();
-  URL.revokeObjectURL(url);
 });
 
 function bindSeg(id, key) {
